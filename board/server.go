@@ -1,14 +1,20 @@
 package main
 
 import (
+	"context"
 	"encoding/json/v2"
 	"errors"
 	"log"
 	"net/http"
 )
 
+type Store interface {
+	Save(ctx context.Context, f Flight) error
+	Find(ctx context.Context, code string) (Flight, error)
+}
+
 type server struct {
-	store *Memory
+	store Store
 }
 
 func (s *server) find(w http.ResponseWriter, r *http.Request) {
