@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -68,4 +69,30 @@ func TestMemory(t *testing.T) {
 	h := routes(&server{store: NewMemory()})
 	checkBoard(t, h)
 	checkTogether(t, h)
+}
+
+func TestSQLite(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "flights.db")
+	open := func() *SQLite {
+		store, err := OpenSQLite(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { store.db.Close() })
+		return store
+	}
+
+	first := open()
+	h := routes(&server{store: first})
+	checkBoard(t, h)
+	checkTogether(t, h)
+	if err := first.db.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	// A saved flight is still there after a restart.
+	h = routes(&server{store: open()})
+	if code, reply := call(t, h, "GET", "/flights/GO127", ""); code != 200 || !strings.Contains(reply, "Lagos") {
+		t.Errorf("after a restart: %d %q", code, reply)
+	}
 }

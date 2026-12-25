@@ -14,7 +14,11 @@ func routes(s *server) http.Handler {
 }
 
 func main() {
-	s := &server{store: NewMemory()}
+	store, err := OpenSQLite("flights.db")
+	if err != nil {
+		log.Fatal(err)
+	}
+	s := &server{store: store}
 
 	srv := &http.Server{
 		Addr:         "localhost:8027",
