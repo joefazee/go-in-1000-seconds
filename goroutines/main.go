@@ -14,8 +14,12 @@ func main() {
 	start := time.Now()
 	codes := []string{"GO127", "GO128", "GO129"}
 
+	results := make(chan string)
 	for _, code := range codes {
-		fmt.Println(status(code))
+		go func() { results <- status(code) }()
+	}
+	for range codes {
+		fmt.Println(<-results)
 	}
 
 	fmt.Println(time.Since(start).Round(100 * time.Millisecond))
